@@ -1,0 +1,20 @@
+version: '3.3'
+
+services:
+  ovms-idf:
+    container_name: ${CNAME:-ovms-idf}
+    build:
+      context: .
+      args:
+        MYUID: ${USERID:-1010}      # UID of user in container to avoid premission conflicts
+        UNAME: ${USERNAME:-developer} # name of user in container
+      dockerfile: dockerfile
+    image: ${CNAME:-ovms-idf}:latest
+    hostname: ${CNAME:-ovms-idf}
+    user:  ${USERID:-1010}:${USERID:-1010}
+    environment:
+      - IDF_GIT_SAFE_DIR:/project
+    volumes:
+      - ${PROJECT_FOLDER:-.}:/project
+      - /etc/localtime:/etc/localtime:ro
+
