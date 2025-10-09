@@ -8,13 +8,18 @@ services:
       args:
         MYUID: ${USERID:-1010}      # UID of user in container to avoid premission conflicts
         UNAME: ${USERNAME:-developer} # name of user in container
+        GIT_USER: ${GIT_USER}
+        GIT_EMAIL: ${GIT_EMAIL}
       dockerfile: dockerfile
     image: ${CNAME:-ovms-idf}:latest
     hostname: ${CNAME:-ovms-idf}
     user:  ${USERID:-1010}:${USERID:-1010}
     environment:
       - IDF_GIT_SAFE_DIR:/project
+    ports:
+      - "20022:22"
     volumes:
       - ${PROJECT_FOLDER:-.}:/project
+      - ${SSH_AUTH_KEYS:-.}:/home/${USERNAME:-developer}/.ssh/authorized_keys
       - /etc/localtime:/etc/localtime:ro
 

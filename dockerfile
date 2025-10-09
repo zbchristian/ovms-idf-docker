@@ -1,21 +1,34 @@
 #
 # Create Open Vehicle Monitoring System Build environment
 # =======================================================
+#
+# Complete OVS development environment available
+# Project path /project defined in docker-compose.yml
+# 
+# Either access shell: sudo docker exec -it ovms-idf /bin/bash
+# Or connect via ssh with private key (authorized_keys file defined in docker-compose.yml)
+# The ssh access allows to work remotely via VSCode as well
 
 FROM ubuntu:24.04
+
+USER root
 
 # default values overwritten by docker-compose file
 ARG MYUID=1001
 ARG UNAME=developer
+ARG GIT_USER=
+ARG GIT_EMAIL=
 
 ARG DEBIAN_FRONTEND=noninteractive
+
+# Setup the OVMS version of the ESP-IDF
 
 ARG IDF_OVMS_URL=https://github.com/openvehicles/esp-idf.git
 ARG IDF_OVMS_BRANCH=master
 ARG IDF_CLONE_SHALLOW=1
 ARG IDF_CLONE_SHALLOW_DEPTH=1
 
-ARG IDF_XTENSA_TAR_FILE=https://dl.espressif.com/dl/xtensa-esp32-elf-linux64-1.22.0-80-g6c4433a-5.2.0.tar.gz
+ARG IDF_XTENSA_TAR_FILE=https://dl.espressif.com/dl/xtensa-esp32-elf-linux64-1.22.0-97-gc752ad5-5.2.0.tar.gz
 
 ENV IDF_PATH=/opt/esp/idf
 ENV IDF_TOOLS_PATH=/opt/esp
@@ -76,15 +89,12 @@ RUN cd $IDF_TOOLS_PATH && \
 # install the required OVMS python tools
 RUN python -m pip install --break-system-packages -r $IDF_PATH/requirements.txt
 
-# Add get_idf as alias
-RUN echo 'alias get_idf=". /opt/esp/idf/export.sh"' >> /root/.bashrc
-
-# Add xtensa to .bash_rc
-RUN echo "alias get_esp32='export PATH=\"$PATH:/opt/esp/xtensa-esp32-elf/bin\"' " >> /root/.bashrc
-RUN echo "export PATH=\"$PATH:/opt/esp/xtensa-esp32-elf/bin\" " >> /root/.bashrc
-RUN echo "alias ll='ls -alF'" >> /root/.bashrc
-RUN echo "alias la='ls -A'" >> /root/.bashrc
-RUN echo "alias l='ls -CF'" >> /root/.bashrc
+# ESP-IDF 3.3 for OVMS
+RUN echo "export IDF_PATH=$IDF_PATH" >> /root/.bashrc
+RUN echo "export IDF_TOOLS_PATH=$IDF_TOOLS_PATH" >> /root/.bashrc
+RUN echo "export PATH=\"$IDF_TOOLS_PATH/xtensa-esp32-elf/bin:\$PATH\" " >> /root/.bashrc
+RUN echo ". $IDF_PATH/export.sh > /dev/null 2>&1 || true" >> /root/.bashrc
+RUN sed -i -E "s/^#?force_color_prompt.*/force_color_prompt=yes/" /root/.bashrc
 
 # The constraint file has been downloaded and the right Python package versions installed. No need to check and
 # download this at every invocation of the container.
@@ -101,15 +111,44 @@ RUN if grep $MYUID /etc/passwd; then \
     fi && \
     echo "Create User $UNAME" && \
     groupadd -g $MYUID $UNAME  && \
-    useradd $UNAME -u $MYUID -g $MYUID -m
+    useradd $UNAME -u $MYUID -g $MYUID -m && \
+    usermod --shell /bin/bash $UNAME
 
 RUN cp /root/.bashrc /home/$UNAME && \
+    echo "cd /project" >> /home/$UNAME/.bashrc && \
     chown $MYUID:$MYUID /home/$UNAME/.bashrc
 
 RUN chown -R $MYUID:$MYUID /opt
 
-WORKDIR /project
-COPY entrypoint.sh /opt/esp/entrypoint.sh
-RUN chmod +x /opt/esp/entrypoint.sh
-ENTRYPOINT [ "/opt/esp/entrypoint.sh" ]
-CMD [ "/bin/bash" ]
+# set git author/email 
+USER $MYUID
+RUN echo "Set git author to $GIT_USER and email to $GIT_EMAIL" && \
+    if test -n $GIT_USER; then \
+       git config --global user.name "$GIT_USER"; \
+    fi && \
+    if test -n $GIT_EMAIL; then \
+       git config --global user.email "$GIT_EMAIL"; \
+    fi
+
+USER root
+# Setup SSH Server
+RUN apt-get update && apt-get install -y openssh-server net-tools
+RUN ssh-keygen -A
+
+RUN mkdir /home/$UNAME/.ssh
+RUN touch /home/$UNAME/.ssh/authorized_keys
+RUN chown -R $MYUID:$MYUID /home/$UNAME/.ssh
+RUN chmod 700 /home/$UNAME/.ssh/authorized_keys
+RUN sed -i "s/^HostKey(.*)/# /g" /etc/ssh/sshd_config
+RUN sed -i -E "s/^#?PasswordAuthentication.*/PasswordAuthentication no/" /etc/ssh/sshd_config
+RUN sed -i -E "s/^#?PermitRootLogin.*/PermitRootLogin no/" /etc/ssh/sshd_config
+
+# Enable HostKey
+RUN chmod 744 /etc/ssh/ssh_host_*
+RUN echo "HostKey /etc/ssh/ssh_host_ed25519_key" >> /etc/ssh/sshd_config
+
+# Expose the SSH port
+EXPOSE 22
+
+# access via ssh
+CMD ["/usr/sbin/sshd", "-D"] 
