@@ -13,13 +13,12 @@ Configure the built environment by editing the `.env` file:
 - `GIT_USER`: name of GIT author (stored in global config).
 - `GIT_EMAIL`: email address of GIT author (stored in global config).
 
-Build the container: `sudo docker-compose build`
 
-Run the container interactively with `sudo docker-compose run --rm ovms-idf`, where `ovms-idf` is the service name in `docker-compose.yml`.
+### Build and Run
+- Build the container: `sudo docker-compose build`
+- Run the container: `sudo docker-compose up -d`
+- Stop the container: `sudo docker-compose down`
 
-Run the container in the background `sudo docker-compose up -d`, and connect via ssh (Port defined in `docker-compose.yml`.
-
-
-
-
-
+## Connect to the container
+Interactive connection is possible either from the command line of the server via docker `sudo docker exec -it ovms-idf /bin/bash` or via SSH from any destination.
+The SSH port is defined in `docker-compose.yml`. The SSH access is only possible with the private key corresponding to the key defined in `authorized_keys` passed to the container. 
