@@ -2,7 +2,7 @@ version: '3.3'
 
 services:
   ovms-idf:
-    container_name: ${CNAME:-ovms-idf}
+    container_name: ovms-idf
     build:
       context: .
       args:
@@ -12,7 +12,7 @@ services:
         GIT_EMAIL: ${GIT_EMAIL}
       dockerfile: dockerfile
     image: ${CNAME:-ovms-idf}:latest
-    hostname: ${CNAME:-ovms-idf}
+    hostname: ovms-idf
     user:  ${USERID:-1010}:${USERID:-1010}
     environment:
       - IDF_GIT_SAFE_DIR:/project
