@@ -5,8 +5,7 @@ Access either interactively, or via ssh.
 Only key access via ssh (file `authorized_keys` needed)
 
 Configure the built environment by editing the `.env` file:
-- `CNAME`: name of the container and the hostname
-- `USERID`: the `UID` of the user/group of the OVMS git repository. The same user is created inside the container to avoid any permission issues.
+- `USERID`: the `UID` of the user/group of the OVMS git repository on the host system. The same user is created inside the container to avoid any permission issues.
 - `USERNAME`: name of the user corresponding to the `USERID` 
 - `PROJECT_FOLDER`: path to the OVMS repositories. Mapped to `/project` inside the container.
 - `SSH_AUTH_KEYS`: path to the file with the public keys for the ssh access (e.g. `/home/username/.ssh/authorized_keys`).
