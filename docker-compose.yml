@@ -11,7 +11,7 @@ services:
         GIT_USER: ${GIT_USER}
         GIT_EMAIL: ${GIT_EMAIL}
       dockerfile: dockerfile
-    image: ${CNAME:-ovms-idf}:latest
+    image: ovms-idf:latest
     hostname: ovms-idf
     user:  ${USERID:-1010}:${USERID:-1010}
     environment:
